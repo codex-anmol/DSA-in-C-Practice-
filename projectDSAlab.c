@@ -22,7 +22,7 @@ DSA Concepts:-Queue,Priority Queue,Linked List*/
 
 #define SIZE 100
 
-// Structure for Courier Details
+// Courier Structure
 struct Courier
 {
     int id;
@@ -35,7 +35,7 @@ struct Courier
     struct Courier *next;
 };
 
-// Structure for Priority Queue
+// Priority Queue Structure
 struct Package
 {
     int id;
@@ -43,85 +43,43 @@ struct Package
     int order;
 };
 
-// Global Variables
 struct Courier *head = NULL;
 
-int nextID = 1001;
+int nextID = 1006;
 
-// Normal Delivery Queue
 int queue[SIZE];
 int front = -1, rear = -1;
 
-// Priority Queue
 struct Package pq[SIZE];
 int count = 0;
 int orderCounter = 0;
 
 
-// 1. Add Courier to Linked List
-void addCourier()
+// Add Courier to Linked List
+void insertCourier(int id, char customer[], char receiver[],
+                   char address[], int priority,
+                   char type[], char status[])
 {
     struct Courier *newNode;
+
     newNode = (struct Courier*)malloc(sizeof(struct Courier));
 
     if(newNode == NULL)
-    {
-        printf("Memory Allocation Failed!\n");
         return;
-    }
 
-    newNode->id = nextID++;
+    newNode->id = id;
 
-    printf("\nEnter Customer Name: ");
-    scanf(" %49[^\n]", newNode->customerName);
+    strcpy(newNode->customerName, customer);
+    strcpy(newNode->receiverName, receiver);
+    strcpy(newNode->address, address);
+    strcpy(newNode->packageType, type);
+    strcpy(newNode->status, status);
 
-    printf("Enter Receiver Name: ");
-    scanf(" %49[^\n]", newNode->receiverName);
-
-    printf("Enter Delivery Address: ");
-    scanf(" %99[^\n]", newNode->address);
-
-    int choice;
-
-    printf("\nSelect Package Type:\n");
-    printf("1. Express\n");
-    printf("2. Urgent\n");
-    printf("3. Normal\n");
-
-    printf("Enter Choice: ");
-    scanf("%d", &choice);
-
-    switch(choice)
-    {
-        case 1:
-            strcpy(newNode->packageType, "Express");
-            newNode->priority = 1;
-            break;
-
-        case 2:
-            strcpy(newNode->packageType, "Urgent");
-            newNode->priority = 2;
-            break;
-
-        case 3:
-            strcpy(newNode->packageType, "Normal");
-            newNode->priority = 3;
-            break;
-
-        default:
-            printf("Invalid Package Type!\n");
-            free(newNode);
-            return;
-    }
-
-    strcpy(newNode->status, "Pending");
-
+    newNode->priority = priority;
     newNode->next = NULL;
 
     if(head == NULL)
-    {
         head = newNode;
-    }
     else
     {
         struct Courier *temp = head;
@@ -132,15 +90,93 @@ void addCourier()
         temp->next = newNode;
     }
 
-    // Add package to appropriate delivery structure
+    // Add Pending Packages to Queue
+    if(strcmp(status, "Pending") == 0)
+    {
+        if(priority == 3)
+        {
+            if(front == -1)
+                front = 0;
+
+            queue[++rear] = id;
+        }
+        else
+        {
+            pq[count].id = id;
+            pq[count].priority = priority;
+            pq[count].order = orderCounter++;
+            count++;
+        }
+    }
+}
+
+
+// Add New Courier
+void addCourier()
+{
+    struct Courier *newNode;
+    int choice;
+
+    newNode = (struct Courier*)malloc(sizeof(struct Courier));
+
+    if(newNode == NULL)
+        return;
+
+    newNode->id = nextID++;
+
+    printf("\nEnter Customer Name: ");
+    scanf(" %49[^\n]", newNode->customerName);
+
+    printf("Enter Receiver Name: ");
+    scanf(" %49[^\n]", newNode->receiverName);
+
+    printf("Enter Address: ");
+    scanf(" %99[^\n]", newNode->address);
+
+    printf("\n1. Express\n2. Urgent\n3. Normal\n");
+    printf("Select Package Type: ");
+    scanf("%d", &choice);
+
+    if(choice < 1 || choice > 3)
+    {
+        printf("Invalid Choice!\n");
+        free(newNode);
+        return;
+    }
+
+    if(choice == 1)
+    {
+        strcpy(newNode->packageType, "Express");
+        newNode->priority = 1;
+    }
+    else if(choice == 2)
+    {
+        strcpy(newNode->packageType, "Urgent");
+        newNode->priority = 2;
+    }
+    else
+    {
+        strcpy(newNode->packageType, "Normal");
+        newNode->priority = 3;
+    }
+
+    strcpy(newNode->status, "Pending");
+    newNode->next = NULL;
+
+    if(head == NULL)
+        head = newNode;
+    else
+    {
+        struct Courier *temp = head;
+
+        while(temp->next != NULL)
+            temp = temp->next;
+
+        temp->next = newNode;
+    }
+
     if(newNode->priority == 3)
     {
-        if(rear == SIZE - 1)
-        {
-            printf("Normal Queue is Full!\n");
-            return;
-        }
-
         if(front == -1)
             front = 0;
 
@@ -148,53 +184,55 @@ void addCourier()
     }
     else
     {
-        if(count == SIZE)
-        {
-            printf("Priority Queue is Full!\n");
-            return;
-        }
-
         pq[count].id = newNode->id;
         pq[count].priority = newNode->priority;
         pq[count].order = orderCounter++;
-
         count++;
     }
 
-    printf("\nCourier Added Successfully!\n");
-    printf("Generated Courier ID: %d\n", newNode->id);
+    printf("\nCourier Added Successfully!");
+    printf("\nCourier ID: %d\n", newNode->id);
 }
 
 
-// 2. Display All Courier Records
+// Display All Couriers
 void displayCouriers()
 {
     struct Courier *temp = head;
 
     if(temp == NULL)
     {
-        printf("\nNo Courier Records Found!\n");
+        printf("\nNo Records Found!\n");
         return;
     }
 
-    printf("\n========== ALL COURIERS ==========\n");
+    printf("\n========== ALL COURIER RECORDS ==========\n");
 
     while(temp != NULL)
     {
-        printf("\nCourier ID: %d", temp->id);
-        printf("\nCustomer: %s", temp->customerName);
-        printf("\nReceiver: %s", temp->receiverName);
-        printf("\nAddress: %s", temp->address);
-        printf("\nPackage: %s", temp->packageType);
-        printf("\nStatus: %s", temp->status);
-        printf("\n----------------------------------\n");
+        printf("\nCourier ID       : %d", temp->id);
+        printf("\nCustomer Name    : %s", temp->customerName);
+        printf("\nReceiver Name    : %s", temp->receiverName);
+        printf("\nAddress          : %s", temp->address);
+        printf("\nPackage Type     : %s", temp->packageType);
+
+        if(temp->priority == 1)
+            printf("\nPriority         : High");
+        else if(temp->priority == 2)
+            printf("\nPriority         : Medium");
+        else
+            printf("\nPriority         : Low");
+
+        printf("\nDelivery Status  : %s\n", temp->status);
+
+        printf("-----------------------------------------\n");
 
         temp = temp->next;
     }
 }
 
 
-// 3. Search Courier
+// Search Courier
 void searchCourier()
 {
     int id, found = 0;
@@ -227,7 +265,7 @@ void searchCourier()
 }
 
 
-// 4. Display Pending Deliveries
+// Pending Deliveries
 void pendingDeliveries()
 {
     struct Courier *temp = head;
@@ -239,8 +277,9 @@ void pendingDeliveries()
     {
         if(strcmp(temp->status, "Pending") == 0)
         {
-            printf("ID: %d | Customer: %s | Type: %s\n",
-                   temp->id, temp->customerName,
+            printf("ID: %d | Name: %s | Type: %s\n",
+                   temp->id,
+                   temp->customerName,
                    temp->packageType);
 
             found = 1;
@@ -254,7 +293,7 @@ void pendingDeliveries()
 }
 
 
-// 5. Display Delivery History
+// Delivery History
 void deliveryHistory()
 {
     struct Courier *temp = head;
@@ -276,23 +315,18 @@ void deliveryHistory()
     }
 
     if(!found)
-        printf("No Delivered Packages!\n");
+        printf("No Delivery History!\n");
 }
 
 
-// 6. Schedule Delivery
+// Schedule Deliveries
 void scheduleDelivery()
 {
     int i, j;
     struct Package temp;
 
-    if(count == 0 && front == -1)
-    {
-        printf("\nNo Packages Available!\n");
-        return;
-    }
+    printf("\n========== DELIVERY SCHEDULE ==========\n");
 
-    // Sort Priority Queue
     for(i = 0; i < count; i++)
     {
         for(j = i + 1; j < count; j++)
@@ -308,7 +342,7 @@ void scheduleDelivery()
         }
     }
 
-    printf("\n========== DELIVERY SCHEDULE ==========\n");
+    printf("\nPriority Deliveries:\n");
 
     for(i = 0; i < count; i++)
     {
@@ -316,26 +350,24 @@ void scheduleDelivery()
                pq[i].id, pq[i].priority);
     }
 
+    printf("\nNormal Delivery Queue:\n");
+
     if(front != -1)
     {
-        printf("\nNormal Delivery Queue:\n");
-
         for(i = front; i <= rear; i++)
             printf("Courier ID: %d\n", queue[i]);
     }
 }
 
 
-// 7. Deliver Next Package
+// Deliver Next Package
 void deliverPackage()
 {
     int id = -1;
     int i, j;
 
-    // Priority packages are delivered first
     if(count > 0)
     {
-        // Find the highest priority and earliest arrival
         int best = 0;
 
         for(i = 1; i < count; i++)
@@ -367,7 +399,7 @@ void deliverPackage()
     }
     else
     {
-        printf("\nNo Packages Available for Delivery!\n");
+        printf("\nNo Packages Available!\n");
         return;
     }
 
@@ -377,14 +409,11 @@ void deliverPackage()
     {
         if(temp->id == id)
         {
-            if(strcmp(temp->status, "Pending") == 0)
-            {
-                strcpy(temp->status, "Delivered");
+            strcpy(temp->status, "Delivered");
 
-                printf("\nPackage Delivered Successfully!\n");
-                printf("Courier ID: %d\n", temp->id);
-                printf("Customer: %s\n", temp->customerName);
-            }
+            printf("\nPackage Delivered Successfully!\n");
+            printf("Courier ID: %d\n", temp->id);
+            printf("Customer: %s\n", temp->customerName);
 
             return;
         }
@@ -394,12 +423,12 @@ void deliverPackage()
 }
 
 
-// 8. Delete Courier Record
+// Delete Courier
 void deleteCourier()
 {
     int id;
 
-    printf("\nEnter Courier ID to Delete: ");
+    printf("\nEnter Courier ID: ");
     scanf("%d", &id);
 
     struct Courier *temp = head;
@@ -419,7 +448,7 @@ void deleteCourier()
 
     if(strcmp(temp->status, "Pending") == 0)
     {
-        printf("Cannot delete a pending courier!\n");
+        printf("Cannot Delete Pending Courier!\n");
         return;
     }
 
@@ -430,14 +459,32 @@ void deleteCourier()
 
     free(temp);
 
-    printf("Courier Record Deleted Successfully!\n");
+    printf("Courier Deleted Successfully!\n");
 }
 
 
-// 9. Main Function
+// Main Function
 int main()
 {
     int choice;
+
+    // PRE-DEFINED DUMMY DATA OF FIVE PEOPLE
+
+    insertCourier(1001, "Aarav Sharma", "Rohan Sharma",
+                  "Jaipur Rajasthan", 3, "Normal", "Pending");
+
+    insertCourier(1002, "Priya Verma", "Ananya Verma",
+                  "New Delhi", 1, "Express", "Pending");
+
+    insertCourier(1003, "Arjun Patel", "Karan Patel",
+                  "Ahmedabad Gujarat", 2, "Urgent", "Pending");
+
+    insertCourier(1004, "Meera Nair", "Anjali Nair",
+                  "Kochi Kerala", 3, "Normal", "Delivered");
+
+    insertCourier(1005, "Rohan Das", "Amit Das",
+                  "Kolkata West Bengal", 1, "Express", "Pending");
+
 
     do
     {
@@ -502,12 +549,11 @@ int main()
 
     } while(choice != 9);
 
-    // Free remaining linked list memory
-    struct Courier *temp;
 
+    // Free Linked List Memory
     while(head != NULL)
     {
-        temp = head;
+        struct Courier *temp = head;
         head = head->next;
         free(temp);
     }
